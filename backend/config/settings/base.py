@@ -130,8 +130,15 @@ ASGI_APPLICATION = "config.asgi.application"
 # POSTGRES_*. Do not require both.
 _database_url = env("DATABASE_URL", default="").strip()
 if _database_url:
+    # Railway's pre-deploy phase has no private network, so postgres.railway.internal
+    # cannot resolve. When DATABASE_PUBLIC_URL is set (Railway injects it alongside
+    # DATABASE_URL when a public TCP proxy exists), prefer it so migrate works during
+    # pre-deploy. The running container uses DATABASE_URL (private, faster) because
+    # DATABASE_PUBLIC_URL is only set when we explicitly add it as a variable.
+    _database_public_url = env("DATABASE_PUBLIC_URL", default="").strip()
+    _active_db_url = _database_public_url if _database_public_url else _database_url
     try:
-        _parsed_db = environ.Env.db_url_config(_database_url)
+        _parsed_db = environ.Env.db_url_config(_active_db_url)
     except Exception as exc:
         from django.core.exceptions import ImproperlyConfigured
 
