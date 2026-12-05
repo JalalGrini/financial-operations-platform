@@ -15,7 +15,7 @@ builder = "NIXPACKS"
 
 [deploy]
 startCommand = "python -m gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --timeout 120"
-preDeployCommand = "python manage.py migrate --noinput && python manage.py collectstatic --noinput && python manage.py createsuperuser --noinput || true"
+preDeployCommand = "python manage.py migrate --noinput && python manage.py collectstatic --noinput && python -c \"import django, os; django.setup(); from django.contrib.auth import get_user_model; U = get_user_model(); e = os.environ['DJANGO_SUPERUSER_EMAIL']; U.objects.filter(email=e).exists() or U.objects.create_superuser(email=e, password=os.environ['DJANGO_SUPERUSER_PASSWORD'], first_name=os.environ.get('DJANGO_SUPERUSER_FIRST_NAME','Admin'), last_name=os.environ.get('DJANGO_SUPERUSER_LAST_NAME','User'))\" || true"
 healthcheckPath = "/api/health/"
 healthcheckTimeout = 300
 restartPolicyType = "ON_FAILURE"
