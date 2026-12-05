@@ -9,7 +9,11 @@ builder = "NIXPACKS"
 
 [deploy]
 startCommand = "python -m gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --timeout 120"
-preDeployCommand = "python manage.py migrate --noinput && python manage.py collectstatic --noinput && python manage.py createsuperuser --noinput || true"
+# Railway's private network (*.railway.internal) is NOT available during the
+# pre-deploy phase, so DATABASE_URL (which uses the private hostname) cannot
+# resolve. DATABASE_PUBLIC_URL uses the public TCP proxy instead and works
+# in both the pre-deploy container and the running service container.
+preDeployCommand = "DATABASE_URL=$DATABASE_PUBLIC_URL python manage.py migrate --noinput && python manage.py collectstatic --noinput && python manage.py createsuperuser --noinput || true"
 healthcheckPath = "/api/health/"
 healthcheckTimeout = 300
 restartPolicyType = "ON_FAILURE"
